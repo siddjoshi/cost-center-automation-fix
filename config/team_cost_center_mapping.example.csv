@@ -1,0 +1,13 @@
+team,cost_center_id
+# Lines starting with '#' are comments and will be skipped.
+#
+# For enterprise scope, use the team slug only:
+# frontend-team,a1b2c3d4-e5f6-7890-abcd-ef1234567890
+# backend-team,b2c3d4e5-f6a7-8901-bcde-f12345678901
+#
+# For organization scope, use org/team-slug format:
+# my-org/frontend-team,a1b2c3d4-e5f6-7890-abcd-ef1234567890
+# my-org/backend-team,b2c3d4e5-f6a7-8901-bcde-f12345678901
+#
+# The cost_center_id must be the UUID of an existing cost center.
+# Cost centers are NOT created automatically when using --csv-mapping.

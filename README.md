@@ -100,6 +100,7 @@ Set up GitHub Actions for automatic syncing every 6 hours - see [Automation](#au
 - Organization scope: Sync teams from specific GitHub orgs
 - Enterprise scope: Sync all teams across the enterprise
 - Automatic cost center creation with bracket notation naming
+- CSV mapping: Map teams to existing cost centers via a CSV file (no creation needed)
 - Full sync mode (removes users who left teams)
 - Single assignment (existing cost center assignments are preserved by default)
 
@@ -366,6 +367,29 @@ teams:
     "my-org/backend": "Engineering: Backend"
 ```
 
+### CSV Mapping Mode
+
+If your cost centers already exist and you want to map teams to them without any cost center creation, use `--csv-mapping`:
+
+```bash
+# Provide a CSV file that maps team slugs to existing cost center IDs
+python main.py --csv-mapping config/mapping.csv --assign-cost-centers --mode plan
+python main.py --csv-mapping config/mapping.csv --assign-cost-centers --mode apply --yes
+```
+
+CSV format (`config/mapping.csv`):
+```csv
+team,cost_center_id
+frontend-team,a1b2c3d4-e5f6-7890-abcd-ef1234567890
+backend-team,b2c3d4e5-f6a7-8901-bcde-f12345678901
+```
+
+- For **enterprise scope**: use the team slug (e.g. `frontend-team`)
+- For **organization scope**: use `org/team-slug` format (e.g. `my-org/frontend-team`)
+- Cost center creation is **automatically disabled** — the IDs in the CSV must refer to existing cost centers
+- Teams not listed in the CSV are skipped
+- See `config/team_cost_center_mapping.example.csv` for a full template
+
 ## Usage
 
 ### Common Commands
@@ -415,6 +439,19 @@ python main.py --teams-mode --assign-cost-centers --ignore-current-cost-center -
 
 # Generate summary report
 python main.py --teams-mode --summary-report
+```
+
+### CSV Mapping Mode
+
+```bash
+# Plan: preview team-to-cost-center sync from CSV (no changes)
+python main.py --csv-mapping config/mapping.csv --assign-cost-centers --mode plan
+
+# Apply: sync users from teams to existing cost centers per CSV
+python main.py --csv-mapping config/mapping.csv --assign-cost-centers --mode apply --yes
+
+# With verbose logging
+python main.py --csv-mapping config/mapping.csv --assign-cost-centers --mode plan -v
 ```
 
 **Smart User Handling:**

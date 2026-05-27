@@ -108,6 +108,14 @@ Examples:
         help="Enable teams-based assignment (alternative to PRU-based mode)"
     )
     
+    parser.add_argument(
+        "--csv-mapping",
+        help="Path to a CSV file mapping teams to existing cost center IDs. "
+             "Enables teams mode with manual mappings and skips cost center creation. "
+             "CSV format: team,cost_center_id (one mapping per row). "
+             "For enterprise scope use team slug; for org scope use org/team-slug."
+    )
+    
     # Mode replaces --dry-run and --sync-cost-centers separation
     parser.add_argument(
         "--mode",
@@ -211,7 +219,10 @@ def _handle_teams_mode(args, config: ConfigManager, teams_manager, logger) -> No
         else:
             print(f"Cost center naming: [org team] {{org-name}}/{{team-name}}")
     elif config.teams_mode == "manual":
-        print(f"Manual mappings configured: {len(config.teams_mappings)}")
+        source_label = "CSV file" if hasattr(args, 'csv_mapping') and args.csv_mapping else "config"
+        print(f"Manual mappings ({source_label}): {len(config.teams_mappings)}")
+        if not config.teams_auto_create:
+            print(f"Cost center creation: DISABLED (using existing cost center IDs)")
         for team_key, cost_center in config.teams_mappings.items():
             print(f"  - {team_key} → {cost_center}")
     
@@ -427,6 +438,11 @@ def main():
         if args.create_cost_centers:
             config.enable_auto_creation()
         
+        # Apply CSV mapping if provided (must be done before teams mode check)
+        if args.csv_mapping:
+            config.apply_csv_team_mapping(args.csv_mapping)
+            logger.info(f"CSV mapping loaded from: {args.csv_mapping}")
+        
         # Check for configuration warnings after auto-creation is potentially enabled
         config.check_config_warnings()
         
@@ -542,8 +558,8 @@ def main():
                 logger.info("No action specified. Use --assign-cost-centers to assign repositories")
                 return
         
-        # Teams mode: Check if teams mode is enabled (via flag or config)
-        teams_mode_enabled = args.teams_mode or config.teams_enabled
+        # Teams mode: Check if teams mode is enabled (via flag, config, or csv-mapping)
+        teams_mode_enabled = args.teams_mode or config.teams_enabled or args.csv_mapping
         
         if teams_mode_enabled:
             # Validate teams configuration - scope is required

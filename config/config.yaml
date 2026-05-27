@@ -49,6 +49,8 @@ teams:
   
   # Manual team-to-cost-center mappings (only used when mode is 'manual')
   # Format: "org/team-slug": "cost_center_id" or "cost_center_name" (if auto_create enabled)
+  # Alternatively, use --csv-mapping to load mappings from a CSV file at runtime.
+  # CSV format: team,cost_center_id (one mapping per row). See config/team_cost_center_mapping.example.csv
   team_mappings: {}
     # "my-org/frontend-team": "CC-FRONTEND-001"
     # "my-org/backend-team": "CC-BACKEND-001"

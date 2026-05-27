@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **CSV Mapping Mode**: New `--csv-mapping` flag to sync team members to existing cost centers using a CSV file
+  - Maps team slugs to existing cost center UUIDs — no cost center creation needed
+  - Supports both enterprise scope (`team-slug`) and organization scope (`org/team-slug`)
+  - Automatically activates teams mode, sets manual mappings, and disables cost center auto-creation
+  - Comment lines (starting with `#`) and header rows are handled gracefully
+  - Duplicate and empty mapping detection with clear warnings
+  - New `ConfigManager.load_csv_team_mapping()` and `ConfigManager.apply_csv_team_mapping()` methods
+- Sample CSV template at `config/team_cost_center_mapping.example.csv`
+- Updated documentation: README.md, TEAMS_QUICKSTART.md, TEAMS_INTEGRATION.md
+
+### Added (previous)
 - **Repository-Based Cost Center Assignment**: New mode for assigning repositories to cost centers based on custom properties
   - Explicit mapping mode: Map custom property values to specific cost centers
   - Works with any repository custom property (team, service, environment, etc.)

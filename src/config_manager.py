@@ -362,6 +362,104 @@ class ConfigManager:
         """Enable auto-creation mode (typically called when --create-cost-centers flag is used)."""
         self.auto_create_cost_centers = True
 
+    def load_csv_team_mapping(self, csv_path: str) -> Dict[str, str]:
+        """Load team-to-cost-center mappings from a CSV file.
+        
+        The CSV file must have two columns: team and cost_center_id.
+        - For enterprise scope: team column is the team slug (e.g. 'frontend-team')
+        - For organization scope: team column is org/team-slug (e.g. 'my-org/frontend-team')
+        - Lines starting with '#' are treated as comments and skipped.
+        - Empty lines are skipped.
+        
+        Args:
+            csv_path: Path to the CSV mapping file
+            
+        Returns:
+            Dict mapping team key -> cost center ID
+            
+        Raises:
+            FileNotFoundError: If the CSV file does not exist
+            ValueError: If the CSV file has invalid format
+        """
+        import csv
+        
+        csv_file = Path(csv_path)
+        if not csv_file.exists():
+            raise FileNotFoundError(f"CSV mapping file not found: {csv_path}")
+        
+        mappings = {}
+        line_number = 0
+        
+        with open(csv_file, 'r', encoding='utf-8') as f:
+            reader = csv.reader(f)
+            
+            for row in reader:
+                line_number += 1
+                
+                # Skip empty lines
+                if not row:
+                    continue
+                
+                # Skip comment lines
+                if row[0].strip().startswith('#'):
+                    continue
+                
+                # Skip header row
+                if line_number == 1 and row[0].strip().lower() == 'team':
+                    continue
+                
+                if len(row) < 2:
+                    raise ValueError(
+                        f"Invalid CSV format at line {line_number}: expected 2 columns (team, cost_center_id), "
+                        f"got {len(row)}. Line content: {','.join(row)}"
+                    )
+                
+                team_key = row[0].strip()
+                cost_center_id = row[1].strip()
+                
+                if not team_key or not cost_center_id:
+                    self.logger.warning(f"Skipping empty mapping at line {line_number}")
+                    continue
+                
+                if team_key in mappings:
+                    self.logger.warning(
+                        f"Duplicate team mapping at line {line_number}: '{team_key}' "
+                        f"(previous: {mappings[team_key]}, new: {cost_center_id}). Using new value."
+                    )
+                
+                mappings[team_key] = cost_center_id
+        
+        if not mappings:
+            raise ValueError(f"No valid mappings found in CSV file: {csv_path}")
+        
+        self.logger.info(f"Loaded {len(mappings)} team-to-cost-center mappings from {csv_path}")
+        return mappings
+    
+    def apply_csv_team_mapping(self, csv_path: str) -> None:
+        """Load CSV mapping and configure teams mode to use it.
+        
+        This sets up the config for CSV-driven team sync:
+        - Loads mappings from CSV into teams_mappings
+        - Sets teams_mode to 'manual'
+        - Disables auto_create_cost_centers (cost centers must already exist)
+        - Enables teams_enabled
+        
+        Args:
+            csv_path: Path to the CSV mapping file
+        """
+        mappings = self.load_csv_team_mapping(csv_path)
+        
+        # Override teams config for CSV-driven sync
+        self.teams_mappings = mappings
+        self.teams_mode = "manual"
+        self.teams_auto_create = False
+        self.teams_enabled = True
+        
+        self.logger.info(
+            f"CSV mapping applied: {len(mappings)} mappings loaded, "
+            f"mode set to 'manual', auto-create disabled"
+        )
+
     def check_config_warnings(self):
         """Check and emit configuration warnings after all initialization is complete."""
         self._warn_on_placeholders()

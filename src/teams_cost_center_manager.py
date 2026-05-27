@@ -146,7 +146,7 @@ class TeamsCostCenterManager:
             if not cost_center:
                 self.logger.warning(
                     f"No mapping found for team {team_key} in manual mode. "
-                    "Team will be skipped. Add mapping to config.teams.team_mappings"
+                    "Team will be skipped. Add mapping to config.teams.team_mappings or provide via --csv-mapping"
                 )
                 return None
         

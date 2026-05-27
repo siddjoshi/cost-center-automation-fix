@@ -170,7 +170,35 @@ teams:
     "mobile-android": "Engineering: Mobile"  # Multiple teams → same cost center
 ```
 
-### Option 4: Force Move Users Between Cost Centers
+### Option 4: CSV Mapping (Use Existing Cost Centers)
+
+If your cost centers already exist and you want to map teams to them without any creation, use `--csv-mapping`:
+
+1. Create a CSV file (e.g. `config/mapping.csv`):
+   ```csv
+   team,cost_center_id
+   frontend,a1b2c3d4-e5f6-7890-abcd-ef1234567890
+   backend,b2c3d4e5-f6a7-8901-bcde-f12345678901
+   devops,c3d4e5f6-a7b8-9012-cdef-123456789012
+   ```
+   For enterprise scope, use team slugs. For org scope, use `org/team-slug`.
+
+2. Run with `--csv-mapping`:
+   ```bash
+   # Plan first
+   python main.py --csv-mapping config/mapping.csv --assign-cost-centers --mode plan
+   
+   # Apply
+   python main.py --csv-mapping config/mapping.csv --assign-cost-centers --mode apply --yes
+   ```
+
+✅ No `--teams-mode` flag needed — `--csv-mapping` automatically activates teams mode.
+✅ Cost center creation is **disabled** — the CSV must reference existing cost center IDs.
+✅ Teams not in the CSV are skipped.
+
+See `config/team_cost_center_mapping.example.csv` for a full template.
+
+### Option 5: Force Move Users Between Cost Centers
 
 If you need to move users from other cost centers:
 
@@ -182,7 +210,7 @@ run: |
 
 ⚠️ **Use carefully:** This will move users from any existing cost center to match team membership.
 
-### Option 5: Custom Schedule
+### Option 6: Custom Schedule
 
 Adjust the cron schedule in your workflow:
 
@@ -298,6 +326,10 @@ python main.py --teams-mode --assign-cost-centers --mode apply
 
 # Apply changes without confirmation (for automation)
 python main.py --teams-mode --assign-cost-centers --mode apply --yes
+
+# CSV mapping - sync teams to existing cost centers
+python main.py --csv-mapping config/mapping.csv --assign-cost-centers --mode plan
+python main.py --csv-mapping config/mapping.csv --assign-cost-centers --mode apply --yes
 
 # Verbose mode (for debugging)
 python main.py --teams-mode --assign-cost-centers --mode plan --verbose

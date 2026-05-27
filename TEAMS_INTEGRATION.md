@@ -18,6 +18,11 @@ The Teams Integration mode allows you to automatically assign GitHub Copilot use
    - Best for: Organizations wanting to group multiple teams or use existing cost centers
    - Requires: Team mappings defined in configuration
 
+3. **CSV Mapping Mode**: Map teams to existing cost centers via a CSV file
+   - Best for: Organizations with pre-existing cost centers that want to sync team membership
+   - No cost center creation — IDs in the CSV must reference existing cost centers
+   - Activated with `--csv-mapping <path>` (no `--teams-mode` flag needed)
+
 ### Multi-Team Membership
 
 **Important:** Each user can only belong to ONE cost center.
@@ -66,6 +71,25 @@ teams:
     "my-org/devops": "CC-DEVOPS-001"  # Use existing cost center ID
 ```
 
+### CSV Mapping Configuration
+
+Instead of defining mappings in YAML, you can provide them in a CSV file at runtime using `--csv-mapping`. This is useful when cost centers already exist and you don't want any creation.
+
+Create a CSV file (e.g. `config/mapping.csv`):
+```csv
+team,cost_center_id
+frontend,a1b2c3d4-e5f6-7890-abcd-ef1234567890
+backend,b2c3d4e5-f6a7-8901-bcde-f12345678901
+devops,c3d4e5f6-a7b8-9012-cdef-123456789012
+```
+
+- For enterprise scope, use the team slug (e.g. `frontend`)
+- For organization scope, use `org/team-slug` (e.g. `my-org/frontend`)
+- Lines starting with `#` are comments
+- The header row (`team,cost_center_id`) is required
+
+See `config/team_cost_center_mapping.example.csv` for a full template.
+
 ## Command Examples
 
 ### View Configuration
@@ -90,6 +114,15 @@ python main.py --teams-mode --assign-cost-centers --mode apply
 ```bash
 # Apply without confirmation (for automation)
 python main.py --teams-mode --assign-cost-centers --mode apply --yes
+```
+
+### CSV Mapping Mode
+```bash
+# Plan: preview team-to-cost-center sync from CSV (no changes)
+python main.py --csv-mapping config/mapping.csv --assign-cost-centers --mode plan
+
+# Apply: sync users from teams to existing cost centers per CSV
+python main.py --csv-mapping config/mapping.csv --assign-cost-centers --mode apply --yes
 ```
 
 ### Generate Summary Report
@@ -142,10 +175,11 @@ Your GitHub Personal Access Token must have:
 ### What Gets Processed
 - **Auto Mode**: All teams in configured organizations
 - **Manual Mode**: Only teams with explicit mappings
+- **CSV Mapping Mode**: Only teams listed in the CSV file
 
 ### What Gets Skipped
 - Teams with no members (logged as info)
-- Teams without mappings in manual mode (logged as warning)
+- Teams without mappings in manual mode or not in the CSV (logged as warning)
 - Users not in any configured team (not encountered since input is teams)
 
 ### Multi-Team User Behavior
@@ -160,15 +194,16 @@ Your GitHub Personal Access Token must have:
 
 ## Comparison: Teams Mode vs PRU Mode
 
-| Aspect | Teams Mode | PRU Mode |
-|--------|-----------|----------|
-| **Trigger** | `--teams-mode` flag or `teams.enabled: true` | Default mode |
-| **Input** | GitHub teams | Copilot license holders |
-| **Logic** | Team membership | Exception list |
-| **Cost Centers** | One per team (auto) or mapped | Two (with/without PRU) |
-| **Multi-assignment** | Yes (multi-team users) | No |
-| **Config Complexity** | Medium-High | Low |
-| **Use Case** | Team-based allocation | Simple usage tiers |
+| Aspect | Teams Mode | CSV Mapping | PRU Mode |
+|--------|-----------|-------------|----------|
+| **Trigger** | `--teams-mode` flag or `teams.enabled: true` | `--csv-mapping <file>` | Default mode |
+| **Input** | GitHub teams | GitHub teams + CSV | Copilot license holders |
+| **Logic** | Team membership | Team membership + CSV mapping | Exception list |
+| **Cost Centers** | One per team (auto) or mapped | Existing IDs from CSV | Two (with/without PRU) |
+| **Creation** | Auto-created or mapped | Disabled (must exist) | Auto or manual |
+| **Multi-assignment** | Yes (multi-team users) | Yes (multi-team users) | No |
+| **Config Complexity** | Medium-High | Low (just a CSV) | Low |
+| **Use Case** | Team-based allocation | Sync to existing cost centers | Simple usage tiers |
 
 ## Automation Example
 
@@ -227,6 +262,10 @@ teams:
   mode: "manual"
   team_mappings:
     "org/team-slug": "Cost Center Name"
+```
+Or provide a CSV mapping file:
+```bash
+python main.py --csv-mapping config/mapping.csv --assign-cost-centers --mode plan
 ```
 
 ### "Failed to fetch teams for org X"
